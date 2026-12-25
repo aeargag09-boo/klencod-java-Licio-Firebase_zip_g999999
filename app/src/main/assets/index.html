@@ -1,0 +1,197 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1565d8">
+<title>Licio</title>
+<meta name="claude:search" content="Licio نموذج تجريبي لتطبيق دردشة عربي يشبه واتساب. يمكن فتح المحادثات وإرسال رسائل وروابط وملفات ومشاركة روابط تنزيل ألعاب من Google Play. Arabic chat app prototype, WhatsApp-like.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
+<style>
+/* تخطيط: قائمة محادثات ثم شاشة دردشة بحجم الهاتف */
+:root{--bg:#eef4fc;--panel:#fff;--fg:#1c1b33;--mute:#6b6a85;--accent:#1565d8;--on:#fff;--mine:#d3e6ff;--line:#dbe5f3;--spark:#c2410c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1320;--panel:#132033;--fg:#eeedfa;--mute:#a19fbd;--accent:#5aa2ff;--on:#06182f;--mine:#153d6f;--line:#24364f;--spark:#ffad7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1320;--panel:#132033;--fg:#eeedfa;--mute:#a19fbd;--accent:#5aa2ff;--on:#06182f;--mine:#153d6f;--line:#24364f;--spark:#ffad7a;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 Tajawal,system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+#app{max-width:480px;margin:auto;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+header{display:flex;align-items:center;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:26px;font-weight:800;color:var(--accent)}
+h2{margin:0;font-size:18px}
+small{color:var(--mute);display:block;font-size:13px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.row{display:flex;gap:12px;width:100%;align-items:center;padding:12px 16px;text-align:start;border-bottom:1px solid var(--line)}
+.row div:last-child{min-width:0}
+.row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:800;flex:none}
+#msgs{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--panel);align-self:flex-end;overflow-wrap:anywhere}
+.m.me{background:var(--mine);align-self:flex-start}
+.m a{color:var(--accent)}
+.m img{display:block;border-radius:8px;max-height:220px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--spark);width:0}
+.board{display:grid;grid-template-columns:repeat(3,56px);gap:5px;direction:ltr;margin-top:6px}
+.board button{height:56px;background:var(--bg);border-radius:8px;font-size:26px;font-weight:800}
+.again{color:var(--accent);font-weight:800;padding:6px 0 0}
+#tools{display:flex;gap:8px;padding:8px 12px 0;background:var(--panel)}
+#tools button{border:1px solid var(--line);border-radius:20px;padding:4px 14px}
+form{display:flex;gap:8px;padding:8px 12px 12px;background:var(--panel)}
+input[type=text]{flex:1;min-width:0;font:inherit;border:1px solid var(--line);border-radius:22px;padding:8px 16px;background:var(--bg);color:var(--fg)}
+.send{background:var(--accent);color:var(--on);border-radius:22px;padding:0 18px;font-weight:800}
+.note{padding:14px 16px;color:var(--mute);font-size:13px}
+#login{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;text-align:center}
+#login h1{font-size:44px}#login p{margin:0}
+#login form{flex-direction:column;padding:0;background:none}
+#login input,#login select{font:inherit;text-align:center;border:1px solid var(--line);border-radius:22px;padding:10px;background:var(--panel);color:var(--fg)}
+#login .send{padding:10px}
+#google{border:1px solid var(--line);border-radius:22px;padding:10px;background:var(--panel)}
+#picker{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0;background:var(--panel);direction:ltr}
+#picker button{background:var(--mine);border-radius:12px;padding:4px 12px}
+#lang{align-self:flex-end;margin:8px 16px;border:1px solid var(--line);border-radius:20px;padding:4px 14px;background:var(--panel);flex:none}
+</style>
+<div id="app" dir="rtl" lang="ar">
+<button type="button" id="lang" lang="en">English</button>
+<div id="login" class="scroll">
+<h1>Licio</h1><p data-t="intro"></p>
+<form id="phoneForm"><select id="country" data-al="country" aria-label="الدولة"></select><input type="tel" id="phone" dir="ltr" placeholder="09X XXX XXXX" data-al="phone" required><button class="send" data-t="sendCode"></button></form>
+<form id="codeForm" hidden><input type="text" id="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-ph="code" data-al="code" required><button class="send" data-t="confirm"></button><button type="button" id="changePhone" data-t="changePhone"></button></form>
+<p id="status" role="status"></p>
+<button type="button" id="google" data-t="google"></button>
+<small id="demo" data-t="demo"></small>
+</div>
+<header id="top" hidden>
+<button id="back" hidden data-al="back">➜</button>
+<div><h1 id="brand">Licio</h1><h2 id="name" hidden></h2></div>
+<button type="button" id="logout" hidden style="margin-inline-start:auto" data-t="logout"></button>
+</header>
+<div id="list" class="scroll" hidden></div>
+<div id="msgs" class="scroll" hidden></div>
+<div id="composer" hidden>
+<div id="tools"><button type="button" id="fileBtn" data-t="file"></button><button type="button" id="gameBtn" data-t="game"></button><button type="button" id="recBtn" data-t="record"></button></div>
+<div id="picker" hidden></div>
+<form id="form"><input type="text" id="text" data-ph="message" autocomplete="off"><button class="send" data-t="send"></button></form>
+<input type="file" id="file" hidden><input type="file" id="audio" accept="audio/*" capture hidden>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const chats=[
+{k:"c1",m:[{k:"m1"}]},
+{k:"c2",m:[{k:"m2"}]},
+{k:"c3",m:[{k:"m3"}]}];
+const T={
+ar:{intro:"سجّل الدخول للمتابعة",sendCode:"إرسال رمز التحقق",code:"رمز التحقق",confirm:"تأكيد",changePhone:"تغيير الرقم",google:"المتابعة بحساب Google",demo:"دخول تجريبي: لا يُرسل رمز تحقق، ولا يتصل بـ Google، ولا يُحفظ رقمك.",logout:"خروج",back:"رجوع",phone:"رقم الهاتف",country:"الدولة",file:"📎 ملف",game:"🎮 لعبة",record:"🎤 تسجيل",stop:"⏹ إيقاف وإرسال",message:"اكتب رسالة أو الصق رابطاً",send:"إرسال",voice:"🎤 رسالة صوتية",download:"تنزيل من Google Play",note:"نسخة تجريبية: الأسماء أمثلة، والرسائل لا تصل إلى أشخاص حقيقيين وتُمحى عند إغلاق الصفحة.",c1:"أحمد (صديق)",c2:"أمي",c3:"العائلة",m1:"مرحباً! جرّب ترسل لي لعبة 🎮",m2:"أرسل لي صور العائلة يا بني",m3:"هذا رابط للتجربة https://example.com",badPhone:"رقم الهاتف غير صحيح",sending:"جارٍ إرسال الرمز…",badCode:"الرمز مكوّن من 6 أرقام",checking:"جارٍ التحقق…",notLinked:"التطبيق غير مربوط بالخادم بعد (google-services.json)",sendFailed:"تعذر إرسال الرمز",newCode:"اطلب رمزاً جديداً",googleFailed:"تعذر الدخول بحساب Google",cancelled:"أُلغي الدخول أو تعذر إكماله",signInFailed:"فشل تسجيل الدخول، تأكد من الرمز وحاول مرة أخرى"},
+en:{intro:"Sign in to continue",sendCode:"Send verification code",code:"Verification code",confirm:"Confirm",changePhone:"Change number",google:"Continue with Google",demo:"Demo sign-in: no code is sent, Google is not contacted, and your number is not saved.",logout:"Sign out",back:"Back",phone:"Phone number",country:"Country",file:"📎 File",game:"🎮 Game",record:"🎤 Record",stop:"⏹ Stop and send",message:"Type a message or paste a link",send:"Send",voice:"🎤 Voice message",download:"Get it on Google Play",note:"Demo version: names are examples, messages do not reach real people and are erased when the app closes.",c1:"Ahmed (friend)",c2:"Mom",c3:"Family",m1:"Hi! Try sending me a game 🎮",m2:"Send me the family photos, son",m3:"Here is a test link https://example.com",badPhone:"Invalid phone number",sending:"Sending code…",badCode:"The code is 6 digits",checking:"Checking…",notLinked:"The app is not connected to the server yet (google-services.json)",sendFailed:"Could not send the code",newCode:"Request a new code",googleFailed:"Google sign-in failed",cancelled:"Sign-in was cancelled or could not finish",signInFailed:"Sign-in failed. Check the code and try again"}};
+let L="ar";try{if(localStorage.getItem("lang")==="en")L="en"}catch(e){}
+const t=k=>T[L][k];
+const txt=m=>m.k?t(m.k):m.t;
+let cur=null;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const preview=m=>m.a?t("voice"):m.f?"📎 "+m.f.name:m.g?"🎮 "+m.g[0]:txt(m);
+function showList(){
+ cur=null;$("list").replaceChildren();
+ chats.forEach(c=>{const b=el("button","row"),d=el("div");d.append(el("strong",null,t(c.k)),el("small",null,preview(c.m.at(-1))));b.append(el("span","av",t(c.k)[0]),d);b.onclick=()=>open(c);$("list").append(b)});
+ $("list").append(el("p","note",t("note")));
+ view(false);
+}
+function view(chat){$("list").hidden=chat;$("msgs").hidden=$("composer").hidden=$("back").hidden=$("name").hidden=!chat;$("brand").hidden=chat;$("logout").hidden=chat||!native}
+function open(c){cur=c;$("picker").hidden=true;$("name").textContent=t(c.k);view(true);draw()}
+function draw(){
+ $("msgs").replaceChildren(...cur.m.map(bubble));
+ $("msgs").scrollTop=$("msgs").scrollHeight;
+}
+function bubble(m){
+ const d=el("div","m"+(m.me?" me":""));
+ if(m.a){const a=el("audio");a.controls=true;a.src=m.a;a.style.maxWidth="100%";d.append(a)}
+ else if(m.g)game(d,m.g);
+ else if(m.f){
+  if(m.f.url){const i=el("img");i.src=m.f.url;i.alt=m.f.name;d.append(i)}
+  d.append(el("strong",null,"📎 "+m.f.name),el("small",null,"\u2066"+m.f.size+"\u2069"));
+  const bar=el("div","bar"),fill=el("i");bar.append(fill);d.append(bar);
+  const step=()=>{m.f.p=Math.min(100,(m.f.p||0)+4);fill.style.width=m.f.p+"%";if(m.f.p<100&&d.isConnected)setTimeout(step,80)};
+  fill.style.width=(m.f.p||0)+"%";setTimeout(step,50);
+ } else txt(m).split(/(https?:\/\/\S+)/).forEach((s,i)=>{
+  if(i%2){const a=el("a",null,s);a.href=s;a.target="_blank";a.rel="noopener";d.append(a)}else d.append(s)});
+ return d;
+}
+const games=[["Subway Surfers","com.kiloo.subwaysurf"],["Candy Crush Saga","com.king.candycrushsaga"],["Clash of Clans","com.supercell.clashofclans"],["PUBG Mobile","com.tencent.ig"],["Free Fire","com.dts.freefireth"]];
+function game(d,g){
+ const a=el("a",null,t("download"));a.href="https://play.google.com/store/apps/details?id="+g[1];a.target="_blank";a.rel="noopener";
+ d.append(el("strong",null,"🎮 "+g[0]),el("br"),a);
+}
+const push=m=>{cur.m.push({me:true,...m});draw()};
+$("back").onclick=()=>{if(rec&&rec.state==="recording")rec.stop();showList()};
+$("form").onsubmit=e=>{e.preventDefault();const t=$("text").value.trim();if(!t)return;push({t});$("text").value=""};
+games.forEach(g=>{const b=el("button",null,g[0]);b.type="button";b.onclick=()=>{$("picker").hidden=true;push({g})};$("picker").append(b)});
+$("gameBtn").onclick=()=>{$("picker").hidden=!$("picker").hidden};
+$("fileBtn").onclick=()=>$("file").click();
+$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;
+ const s=f.size>=1e9?(f.size/1e9).toFixed(2)+" GB":f.size>=1e6?(f.size/1e6).toFixed(1)+" MB":Math.ceil(f.size/1e3)+" KB";
+ push({f:{name:f.name,size:s,url:f.type.startsWith("image/")?URL.createObjectURL(f):null}});$("file").value=""};
+let rec=null;
+const idle=()=>{rec=null;$("recBtn").textContent=t("record")};
+$("recBtn").onclick=async()=>{
+ if(rec){if(rec.state==="recording")rec.stop();return}
+ const chat=cur;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const parts=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());chat.m.push({me:true,a:URL.createObjectURL(new Blob(parts,{type:rec.mimeType}))});idle();if(cur===chat)draw()};
+  rec.start();$("recBtn").textContent=t("stop");
+ }catch(e){idle();$("audio").click()}
+};
+$("audio").onchange=()=>{const f=$("audio").files[0];if(f)push({a:URL.createObjectURL(f)});$("audio").value=""};
+const native=window.AndroidAuth; // غير موجود في نسخة الويب التجريبية
+let last=["",""];
+const status=(k,d)=>{last=[k,d||""];$("status").textContent=k?t(k)+(d?": "+d:""):""};
+const busy=v=>document.querySelectorAll("#login button").forEach(b=>b.disabled=v);
+const step=code=>{$("phoneForm").hidden=code;$("codeForm").hidden=!code;$("google").hidden=code;$("code").value="";status("")};
+const enter=()=>{busy(false);step(false);$("phone").value="";$("login").hidden=true;$("top").hidden=false;showList()};
+// يحوّل الأرقام العربية ويحذف الصفر الأول
+const dial=()=>$("country").selectedOptions[0].dataset.dial;
+const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[\s()-]/g,"");
+const fullPhone=()=>{const n=digits($("phone").value);
+ const p=n.startsWith("+")?n:n.startsWith("00")?"+"+n.slice(2):"+"+dial()+(dial()==="39"?n:n.replace(/^0/,""));
+ return /^\+[1-9][0-9]{7,14}$/.test(p)?p:null};
+$("phoneForm").onsubmit=e=>{e.preventDefault();if(!native)return enter();
+ const p=fullPhone();if(!p)return status("badPhone");
+ busy(true);status("sending");native.sendCode(p,L)};
+$("codeForm").onsubmit=e=>{e.preventDefault();const c=digits($("code").value);
+ if(!/^[0-9]{6}$/.test(c))return status("badCode");
+ busy(true);status("checking");native.verifyCode(c)};
+$("changePhone").onclick=()=>step(false);
+$("google").onclick=()=>{if(!native)return enter();busy(true);status("");native.google()};
+$("logout").onclick=()=>{native.signOut();$("logout").hidden=$("top").hidden=$("list").hidden=true;$("login").hidden=false};
+window.licio={onCodeSent:()=>{busy(false);step(true)},onSignedIn:enter,onError:(k,d)=>{busy(false);status(k,d)}};
+// زر الرجوع: يعيد true إذا عالجته الصفحة
+window.licioBack=()=>{if(!$("login").hidden){if($("codeForm").hidden)return false;busy(false);step(false);return true}
+ if(cur){$("back").click();return true}return false};
+if(native){$("demo").hidden=true;if(native.isSignedIn())enter()}
+const CODES="AF93 AL355 DZ213 AS1 AD376 AO244 AI1 AG1 AR54 AM374 AW297 AU61 AT43 AZ994 BS1 BH973 BD880 BB1 BY375 BE32 BZ501 BJ229 BM1 BT975 BO591 BA387 BW267 BR55 IO246 VG1 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 BQ599 KY1 CF236 TD235 CL56 CN86 CX61 CC61 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FK500 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1 GP590 GU1 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IM44 IL972 IT39 JM1 JP81 JE44 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 YT262 MX52 FM691 MD373 MC377 MN976 ME382 MS1 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 NU683 NF672 KP850 MK389 MP1 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1 QA974 RE262 RO40 RU7 RW250 BL590 SH290 KN1 LC1 MF590 PM508 VC1 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SJ47 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TK690 TO676 TT1 TN216 TR90 TM993 TC1 TV688 VI1 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA39 VE58 VN84 WF681 EH212 YE967 ZM260 ZW263 AX358".split(" ").map(x=>[x.slice(0,2),x.slice(2)]);
+const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+function countries(){
+ const names=new Intl.DisplayNames([L],{type:"region"}),keep=$("country").value||"LY";
+ $("country").replaceChildren(...CODES.map(([c,d])=>({c,d,n:names.of(c)})).sort((a,b)=>a.n.localeCompare(b.n,L)).map(x=>{
+  const o=el("option",null,flag(x.c)+" "+x.n+" \u2066+"+x.d+"\u2069");o.value=x.c;o.dataset.dial=x.d;return o}));
+ $("country").value=keep;
+}
+function applyLang(){
+ $("app").lang=L;$("app").dir=L==="ar"?"rtl":"ltr";
+ $("lang").textContent=L==="ar"?"English":"العربية";$("back").textContent=L==="ar"?"➜":"←";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
+ document.querySelectorAll("[data-al]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.al)));
+ if(rec)$("recBtn").textContent=t("stop");
+ countries();status(...last);
+ if(cur){$("name").textContent=t(cur.k);draw()}else if(!$("list").hidden)showList();
+}
+$("lang").onclick=()=>{L=L==="ar"?"en":"ar";try{localStorage.setItem("lang",L)}catch(e){}applyLang()};
+applyLang();
+</script>
